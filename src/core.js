@@ -532,19 +532,32 @@ LW.cellName = (c, r) => { let s = ''; for (c++; c > 0; c = Math.floor((c - 1) / 
 LW.cellOf = (g, p) => (g ? LW.cellName(Math.max(0, Math.min(g.nx - 1, Math.floor((p.x - g.x) / g.s))), Math.max(0, Math.min(g.ny - 1, Math.floor((p.y - g.y) / g.s)))) : '');
 const badgeBox = (doc, l, k = 1) => { const f = doc.set.size * 0.86 * k, t = l.num || '?'; const h = f * 1.5; return { f, h, w: Math.max(h * (l.type === 'sbahn' ? 1.25 : 1.05), LW.measure(t, f, true, doc.set.font) + f * 0.8) }; };
 LW.badgeBox = badgeBox;
+/* Räumlicher Index: liefert Kandidaten zu einem Rechteck in Einfügereihenfolge, damit Summen exakt gleich bleiben */
+const spatial = (cell = 80) => {
+  const cells = new Map(), ids = new Map(); let seq = 0, stamp = 0;
+  const each = (x0, y0, x1, y1, f) => { const a = Math.floor(x0 / cell), b = Math.floor(x1 / cell), c = Math.floor(y0 / cell), d = Math.floor(y1 / cell); for (let x = a; x <= b; x++) for (let y = c; y <= d; y++) f(x * 1e6 + y); };
+  const byN = (a, b) => a.n - b.n;
+  return {
+    add(o, w = 0) { const e = { o, n: seq++, s: 0, at: [] }; each(o.x0 - w, o.y0 - w, o.x1 + w, o.y1 + w, k => { let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(e); e.at.push(l); }); if (o.id !== undefined) { const l = ids.get(o.id); if (l) l.push(e); else ids.set(o.id, [e]); } },
+    push(...os) { for (const o of os) this.add(o); },
+    drop(id) { for (const e of ids.get(id) || []) for (const l of e.at) l.splice(l.indexOf(e), 1); ids.delete(id); },
+    near(b) { const res = []; stamp++; each(b.x0, b.y0, b.x1, b.y1, k => { const l = cells.get(k); if (l) for (const e of l) if (e.s !== stamp) { e.s = stamp; res.push(e); } }); return res.sort(byN); }
+  };
+};
 function placeText(doc, L) {
-  const set = doc.set, segs = [], marks = [], boxes = [], fs = set.size, lh = fs * 1.12;
+  const set = doc.set, segs = [], marks = [], boxes = spatial(), segIx = spatial(), markIx = spatial(), fs = set.size, lh = fs * 1.12;
   for (const t of L.atoms.values()) segs.push({ a: t.p, b: t.q, w: t.w / 2, x0: Math.min(t.p.x, t.q.x), x1: Math.max(t.p.x, t.q.x), y0: Math.min(t.p.y, t.q.y), y1: Math.max(t.p.y, t.q.y) });
   for (const w of doc.links) { const a = L.M.get(w.a), b = L.M.get(w.b); segs.push({ a: { x: a.cx, y: a.cy }, b: { x: b.cx, y: b.cy }, w: 2, x0: Math.min(a.cx, b.cx), x1: Math.max(a.cx, b.cx), y0: Math.min(a.cy, b.cy), y1: Math.max(a.cy, b.cy) }); }
   for (const m of L.M.values()) marks.push(m);
   doc.icons.forEach(i => boxes.push({ id: i.id, x0: i.x - i.size / 2, x1: i.x + i.size / 2, y0: i.y - i.size / 2, y1: i.y + i.size / 2 }));
+  let segN = 0; marks.forEach(m => markIx.add({ m, x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1 }));
   const cost = (bs, id, lim = Infinity) => {
-    let c = 0;
+    let c = 0; for (; segN < segs.length; segN++) segIx.add(segs[segN], segs[segN].w);
     for (const b of bs) {
       if (c > lim) return c;
-      for (const s of segs) { if (s.x1 + s.w < b.x0 || s.x0 - s.w > b.x1 || s.y1 + s.w < b.y0 || s.y0 - s.w > b.y1) continue; const n = clipLen(s.a, s.b, b.x0 - s.w, b.y0 - s.w, b.x1 + s.w, b.y1 + s.w); if (n) c += 5 + n * 0.25; }
-      for (const m of marks) if (m.s.id !== id && m.x0 < b.x1 && m.x1 > b.x0 && m.y0 < b.y1 && m.y1 > b.y0) c += 14;
-      for (const o of boxes) if (o.id !== id && o.x0 < b.x1 && o.x1 > b.x0 && o.y0 < b.y1 && o.y1 > b.y0) c += 9 + 0.03 * (Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0)) * (Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0));
+      for (const { o: s } of segIx.near(b)) { if (s.x1 + s.w < b.x0 || s.x0 - s.w > b.x1 || s.y1 + s.w < b.y0 || s.y0 - s.w > b.y1) continue; const n = clipLen(s.a, s.b, b.x0 - s.w, b.y0 - s.w, b.x1 + s.w, b.y1 + s.w); if (n) c += 5 + n * 0.25; }
+      for (const { o: { m } } of markIx.near(b)) if (m.s.id !== id && m.x0 < b.x1 && m.x1 > b.x0 && m.y0 < b.y1 && m.y1 > b.y0) c += 14;
+      for (const { o } of boxes.near(b)) if (o.id !== id && o.x0 < b.x1 && o.x1 > b.x0 && o.y0 < b.y1 && o.y1 > b.y0) c += 9 + 0.03 * (Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0)) * (Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0));
     }
     return c;
   };
@@ -555,7 +568,7 @@ function placeText(doc, L) {
     const m = longest(best.p), f = fs * 0.72, w = LW.measure('SEV', f, true, set.font) + f, h = f * 1.45; s.sd = best.sd; L.sev.push({ pts: best.p, x: m.x, y: m.y, w, h, f });
     for (let i = 1; i < best.p.length; i++) { const a = best.p[i - 1], b = best.p[i]; segs.push({ a, b, w: 3, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) }); } boxes.push({ id: 'sev', x0: m.x - w / 2, x1: m.x + w / 2, y0: m.y - h / 2, y1: m.y + h / 2 });
   }
-  const drop = id => { for (let i = boxes.length; i--;) if (boxes[i].id === id) boxes.splice(i, 1); };
+  const drop = id => boxes.drop(id);
   const make = (m0, pos) => {
     const p0 = m0.s, m = { s: p0, type: m0.type, cx: m0.cx, cy: m0.cy, x0: Math.min(m0.x0, p0.x - m0.bx), x1: Math.max(m0.x1, p0.x + m0.bx), y0: Math.min(m0.y0, p0.y - m0.by), y1: Math.max(m0.y1, p0.y + m0.by) };
     const s = m.s, { rows, nr, ws, ic, iw, ti, W, H } = LW.textSize(doc, s), g = 5;
