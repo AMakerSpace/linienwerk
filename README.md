@@ -48,12 +48,22 @@ Linienwerk ist ein Programm zum Zeichnen von Liniennetzplänen, wie man sie von 
 
 ## Installation
 
+### Windows
+
 1. Lade unter **Releases** die aktuelle Datei `Linienwerk-1.0.2.exe` herunter.
 2. Starte sie per Doppelklick. Eine Installation ist nicht nötig.
 
 Das Programm ist nicht signiert, deshalb kann Windows beim ersten Start warnen. Klicke dann auf „Weitere Informationen“ und „Trotzdem ausführen“.
 
 Voraussetzung ist ein 64-Bit-Windows.
+
+### Ubuntu und Debian
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tommybeier/linienwerk/main/install.sh | bash
+```
+
+Das Skript lädt das `.deb`-Paket aus dem neuesten Release und installiert es mit `apt`. Danach steht Linienwerk im Anwendungsmenü und öffnet `.netzplan`-Dateien per Doppelklick. Entfernen: `sudo apt remove linienwerk`.
 
 ## Erste Schritte
 
@@ -106,7 +116,7 @@ npm install
 npm start            # Programm starten
 npm run build        # Windows-Programm in dist/ erzeugen
 npm run build:mac    # MacOS-Programm in dist/ erzeugen
-npm run build:linux  # Linux-Programm in dist/erzeugen
+npm run build:linux  # Linux-Programm in dist/ erzeugen
 # (alternativ linux durch deb/rpm/pacman/apk/freebsd/AppImage ersetzen)
 ```
 
