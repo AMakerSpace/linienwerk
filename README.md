@@ -1,6 +1,6 @@
 # Linienwerk
 
-Linienwerk ist ein Windows-Programm zum Zeichnen von Liniennetzplänen, wie man sie von U-Bahn und S-Bahn kennt. Du legst Stationen und Linien an, ordnest sie einander zu und exportierst den fertigen Plan als Bild, Vektorgrafik oder PDF. Es eignet sich für echte Netze genauso wie für erfundene Städte.
+Linienwerk ist ein Programm für Windows und macOS zum Zeichnen von Liniennetzplänen, wie man sie von U-Bahn und S-Bahn kennt. Du legst Stationen und Linien an, ordnest sie einander zu und exportierst den fertigen Plan als Bild, Vektorgrafik oder PDF. Es eignet sich für echte Netze genauso wie für erfundene Städte.
 
 ![Beispielplan der erfundenen Stadt Falkenmünde](beispielplan.png)
 
@@ -48,12 +48,22 @@ Linienwerk ist ein Windows-Programm zum Zeichnen von Liniennetzplänen, wie man 
 
 ## Installation
 
+**Windows**
+
 1. Lade unter **Releases** die aktuelle Datei `Linienwerk-1.0.2.exe` herunter.
 2. Starte sie per Doppelklick. Eine Installation ist nicht nötig.
 
-Das Programm ist nicht signiert, deshalb kann Windows beim ersten Start warnen. Klicke dann auf „Weitere Informationen“ und „Trotzdem ausführen“.
+Das Programm ist nicht signiert, deshalb kann Windows beim ersten Start warnen. Klicke dann auf „Weitere Informationen“ und „Trotzdem ausführen“. Voraussetzung ist ein 64-Bit-Windows.
 
-Voraussetzung ist ein 64-Bit-Windows.
+**macOS (Testversion)**
+
+1. Lade beim [Mac-Release](https://github.com/tommybeier/linienwerk/releases/tag/v1.0.2-mac) die passende Datei herunter. Welchen Chip dein Mac hat, steht im Apple-Menü unter „Über diesen Mac“.
+   - Apple-Chip (M1 und neuer): `Linienwerk-1.0.2-Mac-arm64.zip`
+   - Intel: `Linienwerk-1.0.2-Mac-x64.zip`
+2. Entpacke die Datei und ziehe `Linienwerk` in den Ordner „Programme“.
+3. Starte Linienwerk. Beim ersten Mal blockiert macOS den Start. Öffne dann die Systemeinstellungen, gehe zu „Datenschutz & Sicherheit“ und klicke unten auf „Dennoch öffnen“.
+
+Voraussetzung ist macOS 13 oder neuer. Statt `Strg` benutzt du am Mac die Taste `Cmd`.
 
 ## Erste Schritte
 
@@ -67,6 +77,8 @@ Beim ersten Start öffnet sich ein Beispielplan. Ein weiterer liegt unter [`beis
 Du kannst auch zuerst nur Stationen setzen und sie danach in der rechten Leiste den Linien zuordnen.
 
 ### Wichtige Tasten
+
+Am Mac gilt `Cmd` statt `Strg`.
 
 | Taste | Funktion |
 | --- | --- |
@@ -103,8 +115,9 @@ Du brauchst [Node.js](https://nodejs.org). Gebaut wurde das Programm mit Version
 
 ```bash
 npm install
-npm start        # Programm starten
-npm run build    # Windows-Programm in dist/ erzeugen
+npm start            # Programm starten
+npm run build        # Windows-Programm in dist/ erzeugen
+npm run build:mac    # Mac-Programme (Apple-Chip und Intel) in dist/ erzeugen
 ```
 
 | Datei | Aufgabe |
@@ -123,6 +136,7 @@ Linienwerk basiert auf [Electron](https://www.electronjs.org).
 ## Änderungen
 
 ### 1.0.2
+- Neu: Fassung für macOS mit Apple-Chip und Intel (Testversion)
 - Neu: Linien an eine Strecke binden, damit Züge mit weniger Halten parallel verlaufen
 - Neu: Offene Linienenden mit Pfeil und vier weiteren Formen
 - Neu: Editor für eigene Symbole mit Suche bei Iconstack
@@ -144,20 +158,11 @@ Die mitgelieferten Schriften Barlow und Overpass stehen unter der SIL Open Font 
 
 ## macOS
 
-Dieser Beitrag ergänzt eine macOS-Version auf Basis von **1.0.2**.
+Die Mac-Fassung geht auf einen Beitrag von [Dangelmanu](https://github.com/Dangelmanu) zurück.
 
-Hinweis zur Versionsnummer: Die Datei `Linienwerk-1.0.1-GitHub.zip` im Repository enthält den Quellcode von Version **1.0.1**. Die `package.json` im Repository und das Release `Linienwerk-1.0.2.exe` sind Version **1.0.2**. Der hier ergänzte Quellcode unter `src/` stammt aus `Linienwerk-1.0.2.exe`.
+- Menü und Tastenkürzel verwenden `Cmd` statt `Strg`
+- Eigenes Programm-Menü und Fenster-Menü wie am Mac üblich
+- Kopieren, Einfügen und Rückgängig funktionieren auch in Textfeldern
+- `.netzplan`-Dateien lassen sich per Doppelklick im Finder öffnen
 
-Auf einem Mac mit Apple Silicon:
-
-```bash
-npm install
-npm run build:mac
-```
-
-Die App liegt danach unter `dist/mac-arm64/Linienwerk.app`.
-
-Änderungen für den Mac:
-- Menükürzel verwenden `CmdOrCtrl`, auf dem Mac also die Befehlstaste
-- macOS-App-Menü mit Beenden
-- `.netzplan`-Dateien lassen sich über Finder öffnen
+Auf einem Mac liegen die Programme nach `npm run build:mac` als ZIP-Dateien unter `dist/`.

@@ -10,7 +10,7 @@
     "start": "electron .",
     "build": "electron-builder --win portable --x64",
     "fonts": "node build/fonts.mjs",
-    "build:mac": "electron-builder --mac dir --arm64"
+    "build:mac": "electron-builder --mac zip --arm64 --x64"
   },
   "build": {
     "appId": "de.linienwerk.app",
@@ -35,17 +35,11 @@
       "artifactName": "Linienwerk-${version}.exe"
     },
     "mac": {
-      "target": [
-        {
-          "target": "dir",
-          "arch": [
-            "arm64"
-          ]
-        }
-      ],
+      "target": "zip",
       "icon": "build/icon.png",
       "category": "public.app-category.graphics-design",
       "identity": null,
+      "artifactName": "Linienwerk-${version}-Mac-${arch}.zip",
       "fileAssociations": [
         {
           "ext": "netzplan",
@@ -53,7 +47,8 @@
           "role": "Editor"
         }
       ]
-    }
+    },
+    "publish": null
   },
   "devDependencies": {
     "@fontsource/barlow": "5.3.1",
