@@ -367,7 +367,8 @@ LW.edgePts = (doc, P, k, ctx) => {
   for (let i = 0; i < w.length - 1; i++) out.push(...LW.route(w[i], w[i + 1], mode, e.bend, i ? w[i - 1] : ctx?.before, i < w.length - 2 ? w[i + 2] : ctx?.after).slice(1));
   const c = clean(out); return c.length < 2 ? [w[0], { x: w[0].x + 0.01, y: w[0].y }] : c;
 };
-LW.layout = doc => {
+// keep: Map Station → bisherige Namenslage; diese Namen bleiben beim Ziehen, wo sie sind
+LW.layout = (doc, keep) => {
   const P = new Map(doc.stations.map(s => [s.id, s])), E = new Map(), set = doc.set;
   /* 1. Abschnitte (Station zu Station) sammeln */
   doc.lines.forEach((l, li) => l.routes.forEach((r, ri) => {
@@ -505,7 +506,7 @@ LW.layout = doc => {
   for (const e of E.values()) { e.hw = 0; for (let i = 1; i < e.chain.length; i++) e.hw = Math.max(e.hw, atom(e.chain[i - 1], e.chain[i]).w / 2); }
   /* 7. Beschriftung */
   const res = { P, E, atoms, paths, M, badges: [], labels: new Map(), sev: [], notes: [], along: [] };
-  placeText(doc, res); return res;
+  placeText(doc, res, keep); return res;
 };
 
 // Zeilen und Größe einer Stationsbeschriftung; tag: farbige Zeile bei geplanten und gesperrten Stationen
@@ -544,7 +545,7 @@ const spatial = (cell = 80) => {
     near(b) { const res = []; stamp++; each(b.x0, b.y0, b.x1, b.y1, k => { const l = cells.get(k); if (l) for (const e of l) if (e.s !== stamp) { e.s = stamp; res.push(e); } }); return res.sort(byN); }
   };
 };
-function placeText(doc, L) {
+function placeText(doc, L, keep) {
   const set = doc.set, segs = [], marks = [], boxes = spatial(), segIx = spatial(), markIx = spatial(), fs = set.size, lh = fs * 1.12;
   for (const t of L.atoms.values()) segs.push({ a: t.p, b: t.q, w: t.w / 2, x0: Math.min(t.p.x, t.q.x), x1: Math.max(t.p.x, t.q.x), y0: Math.min(t.p.y, t.q.y), y1: Math.max(t.p.y, t.q.y) });
   for (const w of doc.links) { const a = L.M.get(w.a), b = L.M.get(w.b); segs.push({ a: { x: a.cx, y: a.cy }, b: { x: b.cx, y: b.cy }, w: 2, x0: Math.min(a.cx, b.cx), x1: Math.max(a.cx, b.cx), y0: Math.min(a.cy, b.cy), y1: Math.max(a.cy, b.cy) }); }
@@ -638,8 +639,9 @@ function placeText(doc, L) {
   const put = (m, l) => { drop(m.s.id); boxes.push(...l.bs); L.labels.set(m.s.id, l); };
   order.filter(m => m.type === 'box').forEach(m => put(m, make(m, 'C')));
   order.filter(m => m.type !== 'box' && m.s.label !== 'auto').forEach(m => put(m, make(m, m.s.label)));
-  const auto = order.filter(m => m.type !== 'box' && m.s.label === 'auto');
-  for (let pass = 0; pass < 3; pass++) for (const m of auto) {
+  let auto = order.filter(m => m.type !== 'box' && m.s.label === 'auto');
+  if (keep) auto = auto.filter(m => { const p = keep.get(m.s.id); if (p) put(m, make(m, p)); return !p; });
+  for (let pass = 0; pass < (keep ? 1 : 3); pass++) for (const m of auto) {
     let best = null; const near = [...(nb.get(m.s.id) || [])].map(i => L.labels.get(i)?.pos).filter(Boolean);
     for (const [pos, c0] of PREF) { const p0 = c0 - 0.45 * near.filter(p => p === pos).length; if (best && p0 >= best.c) continue; const l = make(m, pos), c = p0 + cost(l.bs, m.s.id, best ? best.c - p0 : Infinity); if (!best || c < best.c) best = { c, l }; }
     put(m, best.l);
