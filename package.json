@@ -84,6 +84,15 @@
         "apk",
         "freebsd",
         "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "synopsis": "Editor für schematische Liniennetzpläne",
+      "fileAssociations": [
+        {
+          "ext": "netzplan",
+          "name": "Linienwerk-Plan",
+          "mimeType": "application/x-linienwerk-netzplan"
+        }
       ]
     }
   },

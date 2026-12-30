@@ -108,10 +108,17 @@ function chrome() {
   $('hint').textContent = h;
 }
 
+/* ---- Linux: Kopfleiste ersetzt Titelbalken und Menüzeile ---- */
+if (D?.linux) {
+  document.documentElement.classList.add('linux'); $('doctitle').hidden = $('mainmenu').hidden = false;
+  const open = () => { const r = $('mainmenu').getBoundingClientRect(); D.mainMenu(r.left, r.bottom + 4); };
+  $('mainmenu').onclick = open; document.addEventListener('keydown', e => { if (e.key === 'F10' && !e.shiftKey) { e.preventDefault(); open(); } });
+}
+
 /* ---- Rückgängig, Sichern ---- */
 let autoT;
 const isDirty = () => A.now !== A.saved;
-const state = () => { D?.menu({ dirty: isDirty(), name: A.doc.name }); clearTimeout(autoT); autoT = setTimeout(stash, 500); };
+const state = () => { D?.menu({ dirty: isDirty(), name: A.doc.name }); if (D?.linux) $('doctitle').textContent = (isDirty() ? '● ' : '') + A.doc.name; clearTimeout(autoT); autoT = setTimeout(stash, 500); };
 const stash = () => { try { localStorage.setItem('linienwerk.auto', JSON.stringify({ doc: A.now, path: A.path, dirty: isDirty() })); } catch {} };
 const commit = () => { LW.prune(A.doc); if (A.doc.legend.auto) LW.draw(A.doc); const n = ser(); if (n === A.now) return refresh(); A.undo.push(A.now); if (A.undo.length > 200) A.undo.shift(); A.redo = []; A.now = n; state(); refresh(); };
 A.commit = commit;
