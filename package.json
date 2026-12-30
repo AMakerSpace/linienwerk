@@ -1,7 +1,6 @@
 {
   "name": "linienwerk",
   "productName": "Linienwerk",
-  "desktopName": "de.linienwerk.app",
   "version": "1.0.2",
   "description": "Editor für schematische Liniennetzpläne",
   "author": "Tom Beier",
@@ -96,6 +95,7 @@
       ]
     }
   },
+  "desktopName": "de.linienwerk.app",
   "devDependencies": {
     "@fontsource/barlow": "5.3.1",
     "@fontsource/overpass": "5.3.1",
